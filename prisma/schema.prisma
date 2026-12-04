@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model League {
+  id        String    @id
+  name      String
+  season    Int
+  scoring   String
+  teams     Team[]
+  matchups  Matchup[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Team {
+  id             String    @id
+  leagueId       String
+  league         League    @relation(fields: [leagueId], references: [id])
+  name           String
+  isMine         Boolean   @default(false)
+  rosters        Roster[]
+  homeMatchups   Matchup[] @relation("HomeTeam")
+  awayMatchups   Matchup[] @relation("AwayTeam")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Player {
+  id           String             @id
+  name         String
+  nbaTeam      String?
+  positions    String
+  espnPlayerId String?            @unique
+  nbaPlayerId  String?            @unique
+  rosters      Roster[]
+  gameStats    PlayerGameStats[]
+  projections  PlayerProjection[]
+  freeAgent    FreeAgent?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+}
+
+model Roster {
+  id         String   @id @default(cuid())
+  teamId     String
+  team       Team     @relation(fields: [teamId], references: [id])
+  playerId   String
+  player     Player   @relation(fields: [playerId], references: [id])
+  slot       String?
+  acquiredAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@unique([teamId, playerId])
+}
+
+model Matchup {
+  id          String   @id
+  leagueId    String
+  league      League   @relation(fields: [leagueId], references: [id])
+  week        Int
+  homeTeamId  String
+  awayTeamId  String
+  homeTeam    Team     @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeam    Team     @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  homeScore   Float    @default(0)
+  awayScore   Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PlayerGameStats {
+  id        String   @id @default(cuid())
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id])
+  gameDate  DateTime
+  opponent  String?
+  minutes   Float?
+  points    Float?
+  rebounds  Float?
+  assists   Float?
+  steals    Float?
+  blocks    Float?
+  turnovers Float?
+  fantasyPoints Float?
+  source    String
+  createdAt DateTime @default(now())
+}
+
+model PlayerProjection {
+  id               String   @id @default(cuid())
+  playerId         String
+  player           Player   @relation(fields: [playerId], references: [id])
+  week             Int
+  estimatedPoints  Float
+  gamesRemaining   Int
+  label            String   @default("estimate")
+  createdAt        DateTime @default(now())
+}
+
+model FreeAgent {
+  playerId     String   @id
+  player       Player   @relation(fields: [playerId], references: [id])
+  waiverStatus String?
+  updatedAt    DateTime @updatedAt
+}
+
+model Recommendation {
+  id          String   @id @default(cuid())
+  kind        String
+  summary     String
+  payload     String
+  confidence  String?
+  createdAt   DateTime @default(now())
+}
+
+model Transaction {
+  id        String   @id @default(cuid())
+  type      String
+  status    String   @default("needs_approval")
+  payload   String
+  createdAt DateTime @default(now())
+}
+
+model DataRefreshLog {
+  id          String   @id @default(cuid())
+  source      String
+  success     Boolean
+  message     String?
+  refreshedAt DateTime @default(now())
+}
