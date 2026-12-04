@@ -1,6 +1,8 @@
+import { Facts } from "@/components/facts";
 import { SourceBanner } from "@/components/source-banner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadDashboard } from "@/lib/dashboard/load";
+import { oneDecimal } from "@/lib/utils";
 import { connection } from "next/server";
 
 export const instant = false;
@@ -15,8 +17,8 @@ export default async function FreeAgentsPage() {
     <div className="space-y-6">
       <SourceBanner data={data} />
       <div>
-        <h2 className="text-2xl font-semibold">Free agents</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="text-2xl font-semibold tracking-tight">Free agents</h2>
+        <p className="max-w-2xl text-muted-foreground">
           {data.mode === "espn"
             ? "Available ESPN free agents and waiver players, sorted by season fantasy average."
             : "Simulated free agents. This is not the ESPN waiver wire."}
@@ -25,19 +27,26 @@ export default async function FreeAgentsPage() {
       {ranked.map((player, index) => (
         <Card key={player.id}>
           <CardHeader>
-            <CardTitle>
+            <CardTitle className="text-lg">
               {index + 1}. {player.name}
             </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm text-muted-foreground">
-            <p>
+            <p className="text-muted-foreground">
               {player.nbaTeam} · {player.position}
-              {player.eligiblePositions ? ` · eligible ${player.eligiblePositions}` : ""} · season{" "}
-              {player.seasonAverage ?? "—"} · recent {player.recentAverage ?? "—"}
+              {player.eligiblePositions ? ` · ${player.eligiblePositions}` : ""}
             </p>
-            {player.availability ? <p>Availability: {player.availability}</p> : null}
-            {player.ownershipPercent != null ? <p>Owned in {player.ownershipPercent}% of ESPN leagues</p> : null}
-            <p>{player.note}</p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Facts
+              items={[
+                { label: "Season", value: oneDecimal(player.seasonAverage) },
+                { label: "Recent", value: oneDecimal(player.recentAverage) },
+                ...(player.ownershipPercent != null
+                  ? [{ label: "Owned", value: `${oneDecimal(player.ownershipPercent)}%` }]
+                  : []),
+                ...(player.availability ? [{ label: "Status", value: player.availability }] : []),
+              ]}
+            />
+            {player.note ? <p className="text-muted-foreground">{player.note}</p> : null}
           </CardContent>
         </Card>
       ))}

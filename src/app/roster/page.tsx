@@ -1,6 +1,8 @@
+import { Facts } from "@/components/facts";
 import { SourceBanner } from "@/components/source-banner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadDashboard } from "@/lib/dashboard/load";
+import { oneDecimal } from "@/lib/utils";
 import { connection } from "next/server";
 
 export const instant = false;
@@ -11,25 +13,34 @@ export default async function RosterPage() {
   return (
     <div className="space-y-6">
       <SourceBanner data={data} />
-      <h2 className="text-2xl font-semibold">{data.teamName}</h2>
-      {data.leagueName ? <p className="text-sm text-muted-foreground">{data.leagueName}</p> : null}
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight">{data.teamName}</h2>
+        {data.leagueName ? <p className="text-muted-foreground">{data.leagueName}</p> : null}
+      </div>
       <div className="grid gap-3">
         {data.players.map((player) => (
           <Card key={player.id}>
             <CardHeader>
-              <CardTitle>
-                {player.name}{" "}
-                <span className="text-sm font-normal text-muted-foreground">
-                  {player.nbaTeam} · {player.position}
-                  {player.lineupSlot ? ` · ${player.lineupSlot}` : ""}
-                </span>
-              </CardTitle>
+              <CardTitle className="text-lg">{player.name}</CardTitle>
+              <p className="text-muted-foreground">
+                {player.nbaTeam} · {player.position}
+                {player.lineupSlot ? ` · ${player.lineupSlot}` : ""}
+              </p>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              Season avg {player.seasonAverage ?? "—"} · last 7 {player.last7Average ?? "—"} · last 15{" "}
-              {player.last14Average ?? "—"}
-              {player.seasonFantasyPoints != null ? ` · season fantasy points ${player.seasonFantasyPoints}` : ""}
-              {player.fantasyPoints != null ? ` · this game ${player.fantasyPoints}` : ""}
+            <CardContent>
+              <Facts
+                items={[
+                  { label: "Season", value: oneDecimal(player.seasonAverage) },
+                  { label: "Last 7", value: oneDecimal(player.last7Average) },
+                  { label: "Last 15", value: oneDecimal(player.last14Average) },
+                  ...(player.seasonFantasyPoints != null
+                    ? [{ label: "Season points", value: oneDecimal(player.seasonFantasyPoints) }]
+                    : []),
+                  ...(player.fantasyPoints != null
+                    ? [{ label: "This game", value: oneDecimal(player.fantasyPoints) }]
+                    : []),
+                ]}
+              />
             </CardContent>
           </Card>
         ))}

@@ -134,6 +134,58 @@ export function isOneWeekBlip(input: RateInput): boolean {
   return input.last7 < input.seasonPerGame * 0.75 && input.last30 >= input.seasonPerGame * 0.85;
 }
 
+export function shortTermRead(input: {
+  minutesSeason: number | null;
+  minutesRecent: number | null;
+  perGame: number | null;
+  absences: { name: string; status: string }[];
+  defense?: { opponent: string; allowed: number; average: number } | null;
+}): { score: number; note: string } {
+  const outs = input.absences.filter((player) => player.status === "Out" || player.status === "Suspension");
+  const season = input.minutesSeason;
+  const recent = input.minutesRecent;
+  const delta = season != null && recent != null ? recent - season : null;
+  let score = input.perGame ?? 0;
+  const parts: string[] = [];
+  if (season != null && recent != null && delta != null) {
+    score += Math.max(-8, Math.min(12, delta));
+    if (delta >= 4) {
+      parts.push(`Minutes ${oneDecimal(recent)} lately, up from ${oneDecimal(season)}`);
+    } else if (delta <= -4) {
+      parts.push(`Minutes ${oneDecimal(recent)} lately, down from ${oneDecimal(season)}`);
+    } else {
+      parts.push(`Minutes ${oneDecimal(recent)} lately, close to the season ${oneDecimal(season)}`);
+    }
+    if (recent >= 28 && delta >= 4) {
+      score += 6;
+      parts.push("That is starter-level run lately, not a listed starting lineup");
+    }
+  } else {
+    parts.push("Recent minutes were not on the ESPN splits");
+  }
+  if (outs.length > 0 && (delta ?? 0) >= 3) score += 8;
+  else if (outs.length > 0) score += 3;
+  if (outs.length > 0) {
+    parts.push(`Teammates out: ${outs.slice(0, 3).map((player) => player.name).join(", ")}`);
+  } else {
+    parts.push("No teammate is listed out");
+  }
+  if (input.defense && input.defense.average > 0) {
+    const gap = input.defense.allowed - input.defense.average;
+    score += Math.max(-4, Math.min(4, gap / 2));
+    const tone = gap >= 3 ? "a soft defense" : gap <= -3 ? "a tough defense" : "an average defense";
+    parts.push(
+      `Next opponent ${input.defense.opponent} allows ${oneDecimal(input.defense.allowed)} points per game, ${tone} versus the league average ${oneDecimal(input.defense.average)}. This is team points allowed, not a position-specific matchup`,
+    );
+  }
+  return { score: Math.round(score * 10) / 10, note: `${parts.join(". ")}.` };
+}
+
+function oneDecimal(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
 export function minutesTrend(input: RateInput): "up" | "down" | "steady" | "unknown" {
   if (input.minutesSeason == null || input.minutesRecent == null) return "unknown";
   const delta = input.minutesRecent - input.minutesSeason;
@@ -162,6 +214,7 @@ export function recommendationScore(input: {
   minutes: ReturnType<typeof minutesTrend>;
   risk: number;
   backToBack: number;
+  daysUntilNext?: number | null;
 }): { score: number; parts: string } {
   if (input.weekly == null) {
     return { score: 0, parts: "No score. Remaining production could not be projected." };
@@ -170,7 +223,9 @@ export function recommendationScore(input: {
   const form = input.recentDelta == null ? 0.5 : clamp(0.5 + input.recentDelta / 40, 0, 1);
   const minutes = input.minutes === "up" ? 0.8 : input.minutes === "down" ? 0.3 : input.minutes === "steady" ? 0.55 : 0.5;
   const availability = 1 - input.risk;
-  const schedule = input.backToBack > 0 ? 0.45 : 0.6;
+  const days = input.daysUntilNext;
+  const timing = days == null ? 0.2 : days <= 0 ? 1 : days === 1 ? 0.85 : days === 2 ? 0.7 : 0.5;
+  const schedule = input.backToBack > 0 ? timing * 0.85 : timing;
   const score = round(
     100 *
       (SCORE_WEIGHTS.production * production +
@@ -182,7 +237,7 @@ export function recommendationScore(input: {
   );
   return {
     score,
-    parts: `Production already includes games remaining, so the 35% and 20% factors both use projected weekly points (${input.weekly}). Recent form, minutes, availability, and back-to-backs are separate.`,
+    parts: `Production already includes games remaining, so the 35% and 20% factors both use projected weekly points (${input.weekly}). Recent form, minutes, availability, next game, and back-to-backs are separate.`,
   };
 }
 
@@ -222,6 +277,26 @@ function round(value: number) {
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
+}
+
+export function nextPlay(games: TeamGame[] | null, now = new Date()): { date: string; opponent: string; daysUntil: number } | null {
+  const upcoming = (games ?? []).filter((game) => game.state !== "post").sort((a, b) => a.date.localeCompare(b.date));
+  const game = upcoming[0];
+  if (!game) return null;
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  })
+    .format(now)
+    .replaceAll("-", "");
+  return { date: game.date, opponent: game.opponent, daysUntil: dayDiff(today, game.date) };
+}
+
+export function formatGameDay(yyyymmdd: string): string {
+  const date = new Date(`${yyyymmdd.slice(0, 4)}-${yyyymmdd.slice(4, 6)}-${yyyymmdd.slice(6, 8)}T12:00:00Z`);
+  return new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(date);
 }
 
 function dayDiff(left: string, right: string) {

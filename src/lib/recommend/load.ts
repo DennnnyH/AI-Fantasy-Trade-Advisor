@@ -1,6 +1,6 @@
 import { loadDashboard } from "../dashboard/load";
 import { buildWeekReport, type RecommendPlayer } from "./engine";
-import { loadGamesByTeam, remainingDates } from "./schedule";
+import { loadAbsences, loadDefense, loadGamesByTeam, remainingDates } from "./schedule";
 import type { FreeAgent, RosterPlayer } from "../types";
 
 function asPlayer(player: RosterPlayer | FreeAgent, recent?: number | null): RecommendPlayer {
@@ -34,7 +34,7 @@ export async function loadWeekReport() {
         .filter((team) => team && team !== "—"),
     ),
   ];
-  const gamesByTeam = await loadGamesByTeam(dates, teams);
+  const [gamesByTeam, absences, defense] = await Promise.all([loadGamesByTeam(dates, teams), loadAbsences(), loadDefense()]);
   const report = buildWeekReport({
     roster: dashboard.players.map((player) => asPlayer(player)),
     opponent: dashboard.opponentPlayers.map((player) => asPlayer(player)),
@@ -44,6 +44,8 @@ export async function loadWeekReport() {
     opponentScore: dashboard.actualScore?.opponent ?? null,
     acquisitionType: dashboard.acquisitionType,
     acquisitionLimit: dashboard.acquisitionLimit,
+    absences,
+    defense,
   });
   return { dashboard, report };
 }

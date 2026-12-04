@@ -33,9 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col md:flex-row">
         <aside className="border-b border-border md:w-60 md:border-r md:border-b-0">
           <div className="px-4 py-5">
-            <p className="text-xs tracking-[0.18em] text-muted-foreground uppercase">
-              Personal league
-            </p>
+            <p className="text-sm text-muted-foreground">Personal league</p>
             <h1 className="text-lg font-semibold">CourtVision AI</h1>
           </div>
           <nav className="flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:px-3 md:pb-6">
@@ -47,7 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "flex items-center gap-2 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors",
+                    "flex items-center gap-2 rounded-lg px-3 py-2.5 whitespace-nowrap transition-colors",
                     active
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",

@@ -1,10 +1,12 @@
 "use client";
 
+import { Facts } from "@/components/facts";
 import { SourceBanner } from "@/components/source-banner";
 import { ROSTER_UNCHANGED_NOTICE } from "@/lib/espn/readonly";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { WeekReport } from "@/lib/recommend/engine";
 import type { DashboardPayload } from "@/lib/types";
+import { oneDecimal } from "@/lib/utils";
 import { useState } from "react";
 
 export function RecommendationsView({
@@ -38,8 +40,8 @@ export function RecommendationsView({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold">Win my week</h2>
-          <p className="text-sm text-muted-foreground">
-            Deterministic projections from ESPN scoring, remaining NBA games, and recent splits. Not a guaranteed result. {ROSTER_UNCHANGED_NOTICE}
+          <p className="max-w-2xl text-muted-foreground">
+            Projections use ESPN scoring, remaining NBA games, and recent splits. They are estimates. {ROSTER_UNCHANGED_NOTICE}
           </p>
         </div>
         <button
@@ -60,21 +62,31 @@ export function RecommendationsView({
 function Report({ report }: { report: WeekReport }) {
   return (
     <div className="space-y-6">
-      <p className="text-xs text-muted-foreground">Calculated {report.calculatedAt.replace("T", " ").slice(0, 19)} UTC. {report.weightsNote}</p>
+      <p className="text-muted-foreground">Calculated {report.calculatedAt.replace("T", " ").slice(0, 19)} UTC. {report.weightsNote}</p>
       <div className="grid gap-3 md:grid-cols-3">
         <Card>
           <CardHeader><CardTitle>Current score</CardTitle></CardHeader>
-          <CardContent className="text-sm">{report.myScore ?? "—"} – {report.opponentScore ?? "—"}</CardContent>
+          <CardContent className="text-2xl font-semibold">{oneDecimal(report.myScore)} – {oneDecimal(report.opponentScore)}</CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle>Projected final</CardTitle></CardHeader>
-          <CardContent className="text-sm">
-            {report.myProjected ?? "—"} – {report.opponentProjected ?? "—"}. Expected margin {report.margin ?? "—"}. Conservative {report.conservativeMargin ?? "—"}, best case {report.bestCaseMargin ?? "—"}. Stance {report.stance}. Confidence {report.projectionConfidence}. These are estimates, not win probabilities.
+          <CardContent className="space-y-3">
+            <p className="text-2xl font-semibold">{oneDecimal(report.myProjected)} – {oneDecimal(report.opponentProjected)}</p>
+            <Facts
+              items={[
+                { label: "Margin", value: oneDecimal(report.margin) },
+                { label: "Conservative", value: oneDecimal(report.conservativeMargin) },
+                { label: "Best case", value: oneDecimal(report.bestCaseMargin) },
+                { label: "Stance", value: report.stance },
+                { label: "Confidence", value: report.projectionConfidence },
+              ]}
+            />
+            <p className="text-muted-foreground">Estimates, not win probabilities.</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle>Transactions</CardTitle></CardHeader>
-          <CardContent className="text-sm">{report.acquisitionNote}</CardContent>
+          <CardContent>{report.acquisitionNote}</CardContent>
         </Card>
       </div>
       <section className="space-y-3">
@@ -82,12 +94,23 @@ function Report({ report }: { report: WeekReport }) {
         {report.moves.map((move, index) => (
           <Card key={`${move.kind}-${index}`}>
             <CardHeader>
-              <CardTitle>{index === 0 ? "Best" : index === 1 ? "Second" : "Third"} · {move.net >= 0 ? "+" : ""}{move.net} net weekly value</CardTitle>
+              <CardTitle>{index === 0 ? "Best" : index === 1 ? "Second" : "Third"} · {move.net >= 0 ? "+" : ""}{oneDecimal(move.net)} net weekly value</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p>Add {move.adds.map((player) => `${player.name} (${player.weekly})`).join(", ")}. Drop {move.drops.map((player) => `${player.name} (${player.weekly})`).join(", ")}.</p>
+            <CardContent className="space-y-3">
+              <p><span className="text-muted-foreground">Add </span>{move.adds.map((player) => `${player.name} (${oneDecimal(player.weekly)})`).join(", ")}</p>
+              <p><span className="text-muted-foreground">Drop </span>{move.drops.map((player) => `${player.name} (${oneDecimal(player.weekly)})`).join(", ")}</p>
               <p>{move.explanation}</p>
-              <p className="text-muted-foreground">Expected improvement {move.net}. Range {move.range.low ?? "—"} to {move.range.high ?? "—"}. Data completeness {move.dataCompleteness}. Availability {move.availabilityConfidence}. Schedule {move.scheduleConfidence}. Confidence {move.confidence}. {move.uncertainty.join(" ") || "No extra uncertainty was flagged."}</p>
+              <Facts
+                items={[
+                  { label: "Improvement", value: oneDecimal(move.net) },
+                  { label: "Range", value: `${oneDecimal(move.range.low)} to ${oneDecimal(move.range.high)}` },
+                  { label: "Data", value: oneDecimal(move.dataCompleteness) },
+                  { label: "Availability", value: move.availabilityConfidence },
+                  { label: "Schedule", value: move.scheduleConfidence },
+                  { label: "Confidence", value: move.confidence },
+                ]}
+              />
+              <p className="text-muted-foreground">{move.uncertainty.join(" ") || "No extra uncertainty was flagged."}</p>
             </CardContent>
           </Card>
         ))}
@@ -97,8 +120,8 @@ function Report({ report }: { report: WeekReport }) {
         {report.moves[0] ? (
           <Card>
             <CardHeader><CardTitle>Current roster versus the top simulation</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p>Current projected margin {report.margin ?? "—"}. After this simulation the expected margin changes by {report.moves[0].net}. Nothing is submitted to ESPN.</p>
+            <CardContent className="space-y-2">
+              <p>Current projected margin {oneDecimal(report.margin)}. After this simulation the expected margin changes by {oneDecimal(report.moves[0].net)}. Nothing is submitted to ESPN.</p>
               <p>Drop {report.moves[0].drops.map((player) => player.name).join(", ")}. Add {report.moves[0].adds.map((player) => player.name).join(", ")}.</p>
               <p>{report.freeAgentNote}</p>
             </CardContent>
@@ -108,7 +131,10 @@ function Report({ report }: { report: WeekReport }) {
           {report.dailyStreams.slice(0, 6).map((day) => (
             <Card key={day.date}>
               <CardHeader><CardTitle>{day.date}</CardTitle></CardHeader>
-              <CardContent className="text-sm text-muted-foreground">{day.name} · {day.perGame ?? "—"} per game. {day.note}</CardContent>
+              <CardContent className="space-y-1">
+                <p>{day.name}</p>
+                <p className="text-muted-foreground">{oneDecimal(day.perGame)} per game. {day.note}</p>
+              </CardContent>
             </Card>
           ))}
         </div>
@@ -119,10 +145,24 @@ function Report({ report }: { report: WeekReport }) {
           {report.pickups.slice(0, 10).map((player) => (
             <Card key={player.id}>
               <CardHeader>
-                <CardTitle>{player.name} · score {player.score}</CardTitle>
+                <CardTitle>{player.name} · score {oneDecimal(player.score)}</CardTitle>
               </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">
-                {player.nbaTeam} · {player.position} · ESPN {player.id}. Season {player.seasonAverage ?? "—"}, last 7 {player.last7Average ?? "—"}, last 15 {player.last14Average ?? "—"}, last 30 {player.last30Average ?? "—"}. {player.gamesRemaining ?? "—"} games left, {player.perGame ?? "—"} projected per game, {player.weekly ?? "—"} projected this week. {player.availabilityLabel} Upcoming: {player.upcoming.join(", ") || "none"}. {player.explanation}
+              <CardContent className="space-y-3">
+                <p className="text-muted-foreground">{player.nbaTeam} · {player.position}</p>
+                <Facts
+                  items={[
+                    { label: "Season", value: oneDecimal(player.seasonAverage) },
+                    { label: "Last 7", value: oneDecimal(player.last7Average) },
+                    { label: "Last 15", value: oneDecimal(player.last14Average) },
+                    { label: "Last 30", value: oneDecimal(player.last30Average) },
+                    { label: "Games left", value: player.gamesRemaining == null ? "—" : String(player.gamesRemaining) },
+                    { label: "Per game", value: oneDecimal(player.perGame) },
+                    { label: "This week", value: oneDecimal(player.weekly) },
+                  ]}
+                />
+                <p>{player.availabilityLabel}</p>
+                <p className="text-muted-foreground">Upcoming: {player.upcoming.join(", ") || "none"}.</p>
+                <p>{player.explanation}</p>
               </CardContent>
             </Card>
           ))}
@@ -132,9 +172,17 @@ function Report({ report }: { report: WeekReport }) {
         <h3 className="text-lg font-semibold">Roster values</h3>
         {report.drops.map((player) => (
           <Card key={player.id}>
-            <CardHeader><CardTitle>{player.name} · {player.weekly ?? "—"} projected remaining</CardTitle></CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              {player.gamesRemaining ?? "—"} games, minutes {player.minutesLabel}, {player.availabilityLabel}. {player.blip ? "Not a one-game drop." : "Compared with the best available adds in the moves above."} {player.explanation}
+            <CardHeader><CardTitle>{player.name} · {oneDecimal(player.weekly)} projected remaining</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <Facts
+                items={[
+                  { label: "Games", value: player.gamesRemaining == null ? "—" : String(player.gamesRemaining) },
+                  { label: "Minutes", value: player.minutesLabel },
+                  { label: "Availability", value: player.availabilityLabel },
+                ]}
+              />
+              <p>{player.blip ? "Not a one-game drop." : "Compared with the best available adds in the moves above."}</p>
+              <p className="text-muted-foreground">{player.explanation}</p>
             </CardContent>
           </Card>
         ))}

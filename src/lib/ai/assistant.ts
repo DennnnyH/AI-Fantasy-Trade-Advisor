@@ -1,5 +1,6 @@
 import type { WeekReport, RankedPlayer } from "../recommend/engine";
 import { ROSTER_UNCHANGED_NOTICE } from "../espn/readonly";
+import { oneDecimal } from "../utils";
 
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 
@@ -91,7 +92,7 @@ function pickups(report: WeekReport): string {
 function drops(report: WeekReport): string {
   const low = report.drops.filter((player) => player.weekly != null).slice(0, 3);
   if (!low.length) return "Drop values could not be projected because a schedule or rate is missing. Missing data is not treated as zero.";
-  return `Lowest projected remaining production: ${low.map((player) => `${player.name} ${player.weekly} over ${player.gamesRemaining} game(s)`).join("; ")}. A single cold week is not enough when the 30-day split is still near the season average.`;
+  return `Lowest projected remaining production: ${low.map((player) => `${player.name} ${oneDecimal(player.weekly)} over ${player.gamesRemaining} game(s)`).join("; ")}. A single cold week is not enough when the 30-day split is still near the season average.`;
 }
 
 function stream(report: WeekReport): string {
@@ -100,7 +101,7 @@ function stream(report: WeekReport): string {
 }
 
 function matchup(report: WeekReport, context: ChatContext): string {
-  return `${context.teamName} ${report.myScore ?? "—"} versus ${context.opponentName} ${report.opponentScore ?? "—"}. Projected final ${report.myProjected ?? "—"}–${report.opponentProjected ?? "—"}. Expected margin ${report.margin ?? "—"}. Conservative ${report.conservativeMargin ?? "—"}. Best case ${report.bestCaseMargin ?? "—"}. This is not a win probability. Confidence ${report.projectionConfidence}.`;
+  return `${context.teamName} ${oneDecimal(report.myScore)} versus ${context.opponentName} ${oneDecimal(report.opponentScore)}. Projected final ${oneDecimal(report.myProjected)}–${oneDecimal(report.opponentProjected)}. Expected margin ${oneDecimal(report.margin)}. Conservative ${oneDecimal(report.conservativeMargin)}. Best case ${oneDecimal(report.bestCaseMargin)}. This is not a win probability. Confidence ${report.projectionConfidence}.`;
 }
 
 function compare(left: RankedPlayer, right: RankedPlayer): string {
@@ -146,7 +147,7 @@ function pool(report: WeekReport): RankedPlayer[] {
 }
 
 function fmt(value: number | null | undefined): string {
-  return value == null ? "—" : String(value);
+  return oneDecimal(value);
 }
 
 function introducesNewNumber(source: string, rewritten: string): boolean {

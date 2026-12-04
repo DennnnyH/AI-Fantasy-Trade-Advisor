@@ -2,6 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ChatCard, ChatTurn } from "@/lib/ai/assistant";
+import { oneDecimal } from "@/lib/utils";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -78,7 +79,7 @@ export function ChatView() {
           <Card key={card.name}>
             <CardHeader><CardTitle>{card.name} · {card.nbaTeam}</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p>{card.positions}. Upcoming {card.upcoming}. Projected week {card.weekly ?? "—"}. Net weekly value {card.net ?? "—"}. Confidence {card.confidence}.</p>
+              <p>{card.positions}. Upcoming {card.upcoming}. Projected week {oneDecimal(card.weekly)}. Net weekly value {oneDecimal(card.net)}. Confidence {card.confidence}.</p>
               <p>{card.explanation}</p>
               <Link href={card.href} className="underline">Open recommendations</Link>
             </CardContent>

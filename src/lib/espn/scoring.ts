@@ -28,7 +28,7 @@ export function scoreStats(stats: Record<string, number | string | null>, items:
       }
     }
   }
-  return Math.round(total * 1000) / 1000;
+  return Math.round(total * 10) / 10;
 }
 
 export function scoringLines(items: ScoringItem[]): ScoringLine[] {

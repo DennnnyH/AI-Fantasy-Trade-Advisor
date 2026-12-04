@@ -4,6 +4,7 @@ import { SourceBanner } from "@/components/source-banner";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GAME_STATUS_LABEL, type DashboardPayload, type GameStatus } from "@/lib/types";
+import { oneDecimal } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
 const statusClass: Record<GameStatus, string> = {
@@ -16,7 +17,7 @@ const statusClass: Record<GameStatus, string> = {
 };
 
 function stat(value: number | null) {
-  return value === null ? "—" : value;
+  return oneDecimal(value);
 }
 
 export function DashboardView() {
@@ -105,9 +106,9 @@ export function DashboardView() {
               {data.actualScore ? (
                 <>
                   <span className={ahead >= 0 ? "text-emerald-300" : "text-red-300"}>
-                    {data.actualScore.mine}
+                    {oneDecimal(data.actualScore.mine)}
                   </span>
-                  <span className="text-muted-foreground"> – {data.actualScore.opponent}</span>
+                  <span className="text-muted-foreground"> – {oneDecimal(data.actualScore.opponent)}</span>
                 </>
               ) : (
                 "—"
@@ -125,7 +126,7 @@ export function DashboardView() {
           <CardContent>
             <p className="text-2xl font-semibold">
               {data.estimatedFinal
-                ? `${data.estimatedFinal.mine} – ${data.estimatedFinal.opponent}`
+                ? `${oneDecimal(data.estimatedFinal.mine)} – ${oneDecimal(data.estimatedFinal.opponent)}`
                 : "—"}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -163,7 +164,7 @@ export function DashboardView() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">{data.projectionNote}</p>
-          <div className="grid grid-cols-3 gap-2 text-sm">
+          <div className="grid grid-cols-3 gap-2 text-base">
             <p className="text-muted-foreground">Day</p>
             <p>Mine (actual)</p>
             <p>Opponent (actual)</p>
@@ -171,9 +172,9 @@ export function DashboardView() {
               <div key={day.day} className="contents">
                 <p>{day.day}</p>
                 <p className={day.mine >= day.opponent ? "text-emerald-300" : "text-red-300"}>
-                  {day.mine}
+                  {oneDecimal(day.mine)}
                 </p>
-                <p>{day.opponent}</p>
+                <p>{oneDecimal(day.opponent)}</p>
               </div>
             ))}
           </div>
@@ -187,7 +188,7 @@ export function DashboardView() {
                 <CardTitle className="text-sm text-muted-foreground">Live fantasy points</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-semibold text-emerald-300">{data.liveFantasyPoints ?? "—"}</p>
+                <p className="text-2xl font-semibold text-emerald-300">{oneDecimal(data.liveFantasyPoints)}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {data.playingNow ?? 0} playing · top {data.topLivePlayer ?? "—"}
                 </p>
@@ -198,7 +199,7 @@ export function DashboardView() {
                 <CardTitle className="text-sm text-muted-foreground">Finished today</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-semibold">{data.completedFantasyPoints ?? "—"}</p>
+                <p className="text-2xl font-semibold">{oneDecimal(data.completedFantasyPoints)}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{data.finishedToday ?? 0} final box scores</p>
               </CardContent>
             </Card>
@@ -221,7 +222,7 @@ export function DashboardView() {
             <CardTitle>Live player tracker</CardTitle>
           </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-[880px] text-left text-sm">
+          <table className="w-full min-w-[880px] text-left text-base">
             <thead className="text-muted-foreground">
               <tr>
                 <th className="py-2 pr-3 font-medium">Player</th>

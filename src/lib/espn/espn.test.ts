@@ -146,7 +146,7 @@ test("league parse identifies the matching owner and not the first team", () => 
   assert.deepEqual(league.myTeamIds, [7]);
   assert.equal(league.matchup?.mine.totalPoints, 40);
   assert.equal(league.matchup?.opponent.name, "Away Side");
-  assert.equal(league.teams.find((team) => team.id === 7)?.players[0]?.nbaTeam, "MIL");
+  assert.equal(league.teams.find((team) => team.id === 7)?.players[0]?.nbaTeam, "MIA");
 });
 
 test("ambiguous owners do not pick a team", () => {

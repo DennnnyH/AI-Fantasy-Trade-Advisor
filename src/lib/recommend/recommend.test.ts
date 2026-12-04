@@ -75,6 +75,28 @@ test("net weekly value and waiver limit", () => {
   assert.match(report.acquisitionNote, /not the same as percent owned/);
 });
 
+test("a better season player is not dropped for a busier streamer", () => {
+  const games = new Map<string, { date: string; state: "pre"; opponent: string }[] | null>([
+    ["MIA", [{ date: "20261205", state: "pre", opponent: "vs BOS" }]],
+    ["TOR", [{ date: "20261205", state: "pre", opponent: "vs CHI" }, { date: "20261206", state: "pre", opponent: "@ NYK" }]],
+  ]);
+  const report = buildWeekReport({
+    roster: [
+      base("1", "Anthony Davis", "MIA", 55),
+      base("2", "End of bench", "MIA", 12),
+    ],
+    opponent: [base("9", "Opp", "TOR", 20)],
+    freeAgents: [base("3", "Streamer", "TOR", 28, "FREEAGENT")],
+    gamesByTeam: games,
+    myScore: 100,
+    opponentScore: 90,
+    acquisitionType: "WAIVERS",
+    acquisitionLimit: 1,
+  });
+  assert.equal(report.moves.some((move) => move.drops.some((player) => player.name === "Anthony Davis")), false);
+  assert.equal(report.moves[0]?.drops[0]?.name, "End of bench");
+});
+
 test("two swaps stay disjoint, ineligible slots are skipped, and missing data is not high confidence", () => {
   const games = new Map<string, { date: string; state: "pre"; opponent: string }[] | null>([
     ["MIA", [{ date: "20261205", state: "pre", opponent: "vs BOS" }, { date: "20261206", state: "pre", opponent: "@ NYK" }]],
